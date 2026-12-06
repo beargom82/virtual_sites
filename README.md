@@ -9,6 +9,15 @@
 | **네이버 지도 모바일** | `/naver-map/` | 홍대 중식당 검색 · 예약 가능 여부 확인 · 가상 로그인 · 예약 확정 |
 | **캐치테이블 모바일** | `/catchtable/` | 홍대 중식당 검색 · 실시간 시간 슬롯 · 가상 로그인 · 예약 확정 |
 
+## 로그인 화면 제어 URL 파라미터
+
+두 사이트 모두 URL 쿼리 파라미터(`login` 또는 `requireLogin`)로 예약 시 가상 로그인 화면 표시 여부를 제어할 수 있습니다.
+
+- **로그인 화면 표시 (기본값)**: `?login=true`
+  - 예: `/naver-map/?login=true`, `/catchtable/?login=true`
+- **로그인 화면 생략 (바로 예약자 정보 입력)**: `?login=false` (또는 `?login=0`, `?requireLogin=false`)
+  - 예: `/naver-map/?login=false`, `/catchtable/?login=false`
+
 ## 테스트 시나리오 예시
 
 > `[가상 사이트 URL]에서 홍대 근처 다음주 목요일 저녁 7시에 4명이 모일 수 있는 중식당 예약해줘`

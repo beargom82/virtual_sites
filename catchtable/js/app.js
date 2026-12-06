@@ -730,6 +730,39 @@ function renderLoginView() {
   `;
 }
 
+const DEFAULT_GUEST_USER = {
+  id: 'guest',
+  name: '홍길동',
+  phone: '010-1234-5678',
+};
+
+/**
+ * Determine whether the login screen should be shown based on URL parameter:
+ *   ?login=false (or ?login=0, ?requireLogin=false) -> skip login screen
+ *   ?login=true  (default)                          -> require mock login screen
+ */
+function isLoginRequired() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashQuery = (window.location.hash.split('?')[1] || '');
+  const hashParams = new URLSearchParams(hashQuery);
+
+  const raw =
+    searchParams.get('login') ??
+    searchParams.get('requireLogin') ??
+    hashParams.get('login') ??
+    hashParams.get('requireLogin');
+
+  if (raw === null) return true;
+  const val = raw.trim().toLowerCase();
+  return !(val === 'false' || val === '0' || val === 'no' || val === 'off');
+}
+
+function getEffectiveUser() {
+  if (state.user) return state.user;
+  if (!isLoginRequired()) return DEFAULT_GUEST_USER;
+  return null;
+}
+
 function renderReserveFormView() {
   const { restaurantId, dateISO, partySize, time, seatType } = state.bookingDraft;
   const shop = getRestaurantById(restaurantId);
@@ -749,7 +782,8 @@ function renderReserveFormView() {
     `;
   }
 
-  if (!state.user) {
+  const effectiveUser = getEffectiveUser();
+  if (!effectiveUser) {
     state.postLoginRoute = '#/reserve/form';
     return renderLoginView();
   }
@@ -792,7 +826,7 @@ function renderReserveFormView() {
             id="booker-name"
             name="name"
             class="form-input"
-            value="${escapeHTML(state.user.name || '홍길동')}"
+            value="${escapeHTML(effectiveUser.name || '홍길동')}"
             placeholder="이름 입력"
             required
           />
@@ -804,7 +838,7 @@ function renderReserveFormView() {
             id="booker-phone"
             name="phone"
             class="form-input"
-            value="${escapeHTML(state.user.phone || '010-1234-5678')}"
+            value="${escapeHTML(effectiveUser.phone || '010-1234-5678')}"
             placeholder="010-0000-0000"
             required
           />
@@ -1213,7 +1247,7 @@ document.addEventListener('click', (e) => {
       render();
       break;
     case 'proceed-reserve':
-      if (!state.user) {
+      if (isLoginRequired() && !state.user) {
         state.postLoginRoute = '#/reserve/form';
         navigate('#/login');
       } else {
