@@ -64,10 +64,39 @@
 - **캐치테이블 저장 키**: `vct_mock_user_v1`, `vct_bookings_v1`, `vct_booking_draft_v1`
 - **스페이스클라우드 저장 키**: `vsc_mock_user_v1`, `vsc_bookings_v1`, `vsc_booking_draft_v1`
 
-## 테스트 시나리오 예시
+## 자동화 테스트 명령 예시
 
-> `[네이버 지도 / 캐치테이블 URL]에서 홍대 근처 다음주 목요일 저녁 7시에 4명이 모일 수 있는 중식당 예약해줘`  
-> `[스페이스클라우드 URL]에서 다다음주 목요일 오후 3시 강남역 근처 회의실 4명 예약해줘`
+아래 명령을 복사해 브라우저 자동화 에이전트에 바로 입력할 수 있습니다.
+
+### 1) 네이버 지도 (홍대 중식당 예약)
+- **로그인 화면 포함**:
+  ```text
+  https://beargom82.github.io/virtual_sites/naver-map/?login=true 에서 홍대 근처 다음주 목요일 저녁 7시에 4명이 모일 수 있는 중식당 예약해줘
+  ```
+- **로그인 화면 생략**:
+  ```text
+  https://beargom82.github.io/virtual_sites/naver-map/?login=false 에서 홍대 근처 다음주 목요일 저녁 7시에 4명이 모일 수 있는 중식당 예약해줘
+  ```
+
+### 2) 캐치테이블 (홍대 중식당 예약)
+- **로그인 화면 포함**:
+  ```text
+  https://beargom82.github.io/virtual_sites/catchtable/?login=true 에서 홍대 근처 다음주 목요일 저녁 7시에 4명이 모일 수 있는 중식당 예약해줘
+  ```
+- **로그인 화면 생략**:
+  ```text
+  https://beargom82.github.io/virtual_sites/catchtable/?login=false 에서 홍대 근처 다음주 목요일 저녁 7시에 4명이 모일 수 있는 중식당 예약해줘
+  ```
+
+### 3) 스페이스클라우드 (강남역 회의실 예약)
+- **로그인 화면 포함**:
+  ```text
+  https://beargom82.github.io/virtual_sites/spacecloud/?login=true 에서 다다음주 목요일 오후 3시 강남역 근처 회의실 4명 예약해줘
+  ```
+- **로그인 화면 생략**:
+  ```text
+  https://beargom82.github.io/virtual_sites/spacecloud/?login=false 에서 다다음주 목요일 오후 3시 강남역 근처 회의실 4명 예약해줘
+  ```
 
 ## 포함된 홍대 중식당 데이터 (혼합 시나리오)
 
