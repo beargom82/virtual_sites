@@ -2,14 +2,128 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#03C75A" />
-  <title>네이버 지도</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Sites - 브라우저 자동화 테스트 포털</title>
+  <style>
+    :root {
+      --bg: #F4F6F8;
+      --card: #FFFFFF;
+      --text: #191F28;
+      --muted: #6B7684;
+      --border: #E5E8EB;
+      --naver: #03C75A;
+      --catch: #FF3D00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+    .site-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .site-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .site-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+    }
+    .badge.naver { background: var(--naver); }
+    .badge.catch { background: var(--catch); }
+    .site-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .site-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0 0 14px;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #fff;
+      flex: 1;
+      min-width: 140px;
+    }
+    .btn.naver { background: var(--naver); }
+    .btn.catch { background: var(--catch); }
+    .btn.outline {
+      background: #F8FAFC;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+  </style>
 </head>
 <body>
-  <div id="app" class="mobile-shell" role="application" aria-label="네이버 지도 모바일"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./js/app.js"></script>
+  <div class="container">
+    <h1>Virtual Sites</h1>
+    <p class="subtitle">브라우저 자동화 테스트용 모바일 웹 카피 사이트 모음</p>
+
+    <div class="site-list">
+      <section class="site-card">
+        <div class="site-head">
+          <span class="badge naver">N</span>
+          <h2 class="site-title">네이버 지도 모바일 (Naver Map)</h2>
+        </div>
+        <p class="site-desc">
+          홍대 중식당 검색 → 예약 가능 여부 확인 → 가상 네이버 로그인 → 예약 확정 시나리오 테스트용 카피 사이트
+        </p>
+        <div class="btn-row">
+          <a class="btn naver" href="./naver-map/">네이버 지도 열기</a>
+        </div>
+      </section>
+    </div>
+  </div>
 </body>
 </html>
