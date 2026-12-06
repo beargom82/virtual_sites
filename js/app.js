@@ -535,7 +535,7 @@ function renderPlaceDetailView(placeId, tabParam) {
     `;
   }
 
-  const activeTab = tabParam || state.detailTab || 'home';
+  const activeTab = tabParam || 'home';
   state.detailTab = activeTab;
 
   let tabContent = '';
@@ -1208,7 +1208,9 @@ document.addEventListener('click', (e) => {
       const id = btn.dataset.id;
       const tab = btn.dataset.tab;
       state.detailTab = tab;
-      navigate(tab === 'booking' ? `#/place/${id}/booking` : `#/place/${id}?tab=${tab}`);
+      const nextHash = tab === 'booking' ? `#/place/${id}/booking` : `#/place/${id}?tab=${tab}`;
+      window.history.replaceState(null, '', nextHash);
+      render();
       break;
     }
 
