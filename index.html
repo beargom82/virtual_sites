@@ -13,6 +13,7 @@
       --border: #E5E8EB;
       --naver: #03C75A;
       --catch: #FF3D00;
+      --space: #704DE4;
     }
     * { box-sizing: border-box; }
     body {
@@ -67,6 +68,7 @@
     }
     .badge.naver { background: var(--naver); }
     .badge.catch { background: var(--catch); }
+    .badge.space { background: var(--space); }
     .site-title {
       font-size: 17px;
       font-weight: 800;
@@ -98,6 +100,7 @@
     }
     .btn.naver { background: var(--naver); }
     .btn.catch { background: var(--catch); }
+    .btn.space { background: var(--space); }
     .btn.outline {
       background: #F8FAFC;
       color: var(--text);
@@ -136,6 +139,20 @@
         <div class="btn-row">
           <a class="btn catch" href="./catchtable/?login=true">로그인 포함 (?login=true)</a>
           <a class="btn outline" href="./catchtable/?login=false">로그인 생략 (?login=false)</a>
+        </div>
+      </section>
+
+      <section class="site-card">
+        <div class="site-head">
+          <span class="badge space">S</span>
+          <h2 class="site-title">스페이스클라우드 모바일 (SpaceCloud)</h2>
+        </div>
+        <p class="site-desc">
+          강남역 근처 회의실 검색 → 날짜·인원·시간대 확인 → 가상 로그인 → 예약 확정 시나리오 테스트용 카피 사이트
+        </p>
+        <div class="btn-row">
+          <a class="btn space" href="./spacecloud/?login=true">로그인 포함 (?login=true)</a>
+          <a class="btn outline" href="./spacecloud/?login=false">로그인 생략 (?login=false)</a>
         </div>
       </section>
     </div>
