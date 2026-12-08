@@ -838,3 +838,412 @@ button {
 
 .empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); }
 .error-text { color: var(--danger); font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+
+
+/* === SpaceCloud Authentic Reservation Detail (예약내역) & Cancel Modal === */
+.sc-res-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 52px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: 0 8px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+.sc-res-header-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.sc-res-banner {
+  position: relative;
+  min-height: 128px;
+  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+  background:
+    linear-gradient(135deg, rgba(102, 76, 200, 0.86) 0%, rgba(122, 92, 224, 0.88) 100%),
+    repeating-linear-gradient(45deg, #4b3a80 0, #4b3a80 12px, #584594 12px, #584594 24px);
+}
+
+.sc-res-banner-space {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  opacity: 0.96;
+}
+
+.sc-res-banner-status {
+  font-size: 17px;
+  font-weight: 800;
+  margin-top: 4px;
+  letter-spacing: -0.2px;
+}
+
+.sc-res-page {
+  padding-bottom: 72px;
+  background: #fff;
+  flex: 1;
+}
+
+.sc-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  background: #EFEFF3;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.sc-res-code-pill {
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.sc-res-code-pill strong {
+  color: var(--sc-purple);
+  font-weight: 800;
+}
+
+.sc-kv-list {
+  padding: 4px 16px 10px;
+  background: #fff;
+}
+
+.sc-kv-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #F1F1F5;
+  font-size: 13.5px;
+}
+
+.sc-kv-row:last-child {
+  border-bottom: none;
+}
+
+.sc-kv-key {
+  width: 82px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.sc-kv-val {
+  flex: 1;
+  color: var(--text-primary);
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.sc-kv-val.is-right {
+  text-align: right;
+}
+
+.sc-space-link {
+  display: inline-block;
+  margin-top: 3px;
+  color: var(--sc-purple);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* Refund Policy */
+.sc-refund-notes {
+  padding: 12px 16px 6px;
+  margin: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.sc-refund-notes li {
+  position: relative;
+  padding-left: 10px;
+  margin-bottom: 4px;
+}
+
+.sc-refund-notes li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+}
+
+.sc-refund-notes li.is-red {
+  color: #E11D48;
+}
+
+.sc-refund-notes li.is-muted {
+  color: var(--text-secondary);
+}
+
+/* Payment / Refund Total Row */
+.sc-total-divider {
+  height: 2px;
+  background: var(--sc-purple);
+  margin: 4px 16px 0;
+}
+
+.sc-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 18px;
+  color: var(--sc-purple);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.sc-total-label {
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+/* Space Location & Map Section */
+.sc-location-box {
+  padding: 16px;
+  border-top: 8px solid #EFEFF3;
+}
+
+.sc-location-title {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.sc-location-addr {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sc-copy-btn {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-weight: 600;
+}
+
+.sc-location-phone {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--sc-purple);
+  text-decoration: underline;
+}
+
+.sc-minimap {
+  margin-top: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  height: 170px;
+  background: #F4F2EA;
+}
+
+.sc-minimap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Split Sticky Bottom Bar (예약취소 | 전화) */
+.sc-res-bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  height: 54px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  z-index: 45;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.sc-btn-cancel-bar {
+  background: #4A4A4A;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-btn-call-bar {
+  background: var(--sc-purple);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sc-res-cancelled-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  height: 54px;
+  background: #EBEBF0;
+  color: var(--sc-purple);
+  font-size: 14.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 45;
+  border-top: 1px solid var(--border);
+}
+
+/* Cancel Modal Overlay (예약을 취소하시겠습니까?) */
+.sc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.56);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.sc-modal-card {
+  width: 100%;
+  max-width: 390px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 24px 20px 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+.sc-modal-title {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 0 0 16px;
+  color: var(--text-primary);
+}
+
+.sc-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  font-size: 14.5px;
+}
+
+.sc-modal-label {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.sc-modal-amount {
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sc-modal-refund-val {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--sc-purple);
+}
+
+.sc-modal-notice {
+  background: #F5F6F8;
+  border-radius: 8px;
+  padding: 11px 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.sc-modal-select-group {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-bottom: 18px;
+}
+
+.sc-modal-select-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.sc-modal-select-label .is-req {
+  color: #E11D48;
+  margin-left: 3px;
+}
+
+.sc-modal-select {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.sc-modal-select:focus {
+  border-color: var(--sc-purple);
+}
+
+.sc-btn-yellow-full {
+  width: 100%;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--sc-yellow);
+  color: #18181B;
+  font-size: 15.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-btn-modal-close {
+  width: 100%;
+  padding: 12px 0 4px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: center;
+}

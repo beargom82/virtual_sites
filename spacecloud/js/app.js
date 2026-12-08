@@ -25,7 +25,28 @@ const DEFAULT_GUEST_USER = {
   id: 'guest',
   name: '홍길동',
   phone: '010-1234-5678',
+  email: 'testuser@example.com',
 };
+
+const CANCEL_REASONS = [
+  '일정이 취소/변경되어 취소합니다.',
+  '인원/시간 변경을 위해 재예약합니다.',
+  '다른 공간을 예약했습니다.',
+  '단순 변심으로 취소합니다.',
+  '기타 사유',
+];
+
+const REFUND_POLICY_ROWS = [
+  ['이용 8일 전', '총 금액의 100% 환불'],
+  ['이용 7일 전', '총 금액의 80% 환불'],
+  ['이용 6일 전', '총 금액의 60% 환불'],
+  ['이용 5일 전', '총 금액의 30% 환불'],
+  ['이용 4일 전', '총 금액의 20% 환불'],
+  ['이용 3일 전', '총 금액의 10% 환불'],
+  ['이용 2일 전', '환불 불가'],
+  ['이용 전날', '환불 불가'],
+  ['이용 당일', '환불 불가'],
+];
 
 const state = {
   query: '',
@@ -48,6 +69,9 @@ const state = {
   postLoginRoute: null,
   loginError: '',
   formError: '',
+  cancelModalCode: null,
+  cancelReason: '',
+  cancelError: '',
 };
 
 function loadJSON(key, fallback) {
@@ -837,6 +861,18 @@ function renderReserveFormView() {
           />
         </div>
         <div class="form-group">
+          <label class="form-label" for="booker-email">이메일 *</label>
+          <input
+            type="email"
+            id="booker-email"
+            name="email"
+            class="form-input"
+            value="${escapeHTML(effectiveUser.email || 'testuser@example.com')}"
+            placeholder="example@email.com"
+            required
+          />
+        </div>
+        <div class="form-group">
           <label class="form-label" for="booker-purpose">사용 목적 (선택)</label>
           <input
             type="text"
@@ -876,92 +912,296 @@ function renderReserveFormView() {
   `;
 }
 
+function formatDateDot(isoStr) {
+  const dt = parseDateISO(isoStr || getTodayISO());
+  const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}.${m}.${d} (${weekdays[dt.getDay()]})`;
+}
+
+function formatHourRangeKorean(startTime, endTime, durationHours) {
+  const sh = Number((startTime || '15:00').split(':')[0]);
+  const eh = Number((endTime || '16:00').split(':')[0]);
+  return `${sh}시 ~ ${eh}시, ${durationHours}시간`;
+}
+
+function renderGangnamMiniMap(spaceName) {
+  return `
+    <div class="sc-minimap" aria-label="${escapeHTML(spaceName)} 위치 지도">
+      <svg viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice">
+        <rect width="360" height="170" fill="#F3F1E8" />
+        <g stroke="#FFFFFF" stroke-width="5" fill="none">
+          <path d="M 30 40 L 330 40" />
+          <path d="M 30 95 L 330 95" />
+          <path d="M 30 140 L 330 140" />
+          <path d="M 95 10 L 95 160" />
+          <path d="M 275 10 L 275 160" />
+        </g>
+        <!-- Gangnam-daero & Teheran-ro -->
+        <path d="M 185 0 L 210 170" stroke="#FDE293" stroke-width="11" fill="none" />
+        <path d="M 0 60 L 360 30" stroke="#FDE293" stroke-width="9" fill="none" />
+        <!-- Subway Line 2 / Shinbundang -->
+        <path d="M 185 0 L 210 170" stroke="#D31145" stroke-width="2.2" stroke-opacity="0.65" fill="none" />
+        <g transform="translate(192, 46)">
+          <rect x="-26" y="-11" width="52" height="19" rx="9.5" fill="#FFFFFF" stroke="#D31145" stroke-width="1.3" />
+          <text y="2" text-anchor="middle" fill="#18181B" font-size="10" font-weight="800">강남역</text>
+        </g>
+        <!-- Purple SpaceCloud Location Pin -->
+        <g transform="translate(182, 108)">
+          <path d="M 0 0 C -11 -14 -14 -20 -14 -27 A 14 14 0 1 1 14 -27 C 14 -20 11 -14 0 0 Z" fill="#704DE4" stroke="#FFFFFF" stroke-width="2" />
+          <circle cy="-27" r="5" fill="#FFD014" />
+        </g>
+        <text x="16" y="158" fill="#03C75A" font-size="10" font-weight="900">NAVER</text>
+      </svg>
+    </div>
+  `;
+}
+
+function renderCancelModal(booking) {
+  const optionsHTML = CANCEL_REASONS.map(
+    (reason) =>
+      `<option value="${escapeHTML(reason)}" ${state.cancelReason === reason ? 'selected' : ''}>${escapeHTML(reason)}</option>`
+  ).join('');
+
+  return `
+    <div class="sc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+      <div class="sc-modal-card">
+        <h2 id="cancel-modal-title" class="sc-modal-title">예약을 취소하시겠습니까?</h2>
+
+        <div class="sc-modal-row">
+          <span class="sc-modal-label">결제금액</span>
+          <span class="sc-modal-amount">₩ ${booking.totalPrice.toLocaleString()}</span>
+        </div>
+
+        <div class="sc-modal-row">
+          <span class="sc-modal-label">취소수수료</span>
+          <span class="sc-modal-amount">전액환불 &nbsp; ₩ 0</span>
+        </div>
+
+        <div class="sc-modal-notice">
+          <span aria-hidden="true">ⓘ</span>
+          <span>결제 후 2시간 이내 취소 시, 전액환불이 적용됩니다.</span>
+        </div>
+
+        <div class="sc-modal-row">
+          <span class="sc-modal-label">환불금액</span>
+          <span class="sc-modal-refund-val">₩ ${booking.totalPrice.toLocaleString()}</span>
+        </div>
+
+        <div class="sc-modal-select-group">
+          <label class="sc-modal-select-label" for="cancel-reason-select">
+            취소사유<span class="is-req">(필수)</span>
+          </label>
+          <select id="cancel-reason-select" class="sc-modal-select" aria-required="true">
+            <option value="">취소 사유를 선택해 주세요.</option>
+            ${optionsHTML}
+          </select>
+          ${state.cancelError ? `<div class="error-text">${escapeHTML(state.cancelError)}</div>` : ''}
+        </div>
+
+        <button type="button" class="sc-btn-yellow-full" data-action="confirm-cancel-booking" data-code="${escapeHTML(booking.code)}">
+          예약 취소하기
+        </button>
+        <button type="button" class="sc-btn-modal-close" data-action="close-cancel-modal">
+          닫기
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderReserveConfirmView(code) {
   const booking = state.bookings.find((b) => b.code === code);
   if (!booking) {
     return `
-      <header class="sub-header">
-        <div class="sub-header-left">
-          <button type="button" class="back-btn" data-action="go-home">←</button>
-          <span class="sub-header-title">예약 확인</span>
-        </div>
+      <header class="sc-res-header">
+        <button type="button" class="back-btn" data-action="go-home" aria-label="홈으로">‹</button>
+        <div class="sc-res-header-title">예약내역</div>
+        <div></div>
       </header>
       <div class="empty-state">예약 정보를 찾을 수 없습니다.</div>
     `;
   }
 
-  return `
-    <header class="sub-header">
-      <div class="sub-header-left">
-        <button type="button" class="back-btn" data-action="go-home" aria-label="홈으로">✕</button>
-        <span class="sub-header-title">예약 확정</span>
+  const isCancelled = booking.status !== '확정';
+  const space = getSpaceById(booking.spaceId);
+  const spacePhone = booking.spacePhone || (space && space.phone) || '02-554-1102';
+  const appliedDateISO = booking.createdDateISO || getTodayISO();
+  const cancelledDateISO = booking.cancelledDateISO || getTodayISO();
+  const hourRangeText = formatHourRangeKorean(booking.time, booking.endTime, booking.durationHours);
+  const fullSpaceTitle = `${booking.spaceName} , ${booking.roomType}`;
+
+  const refundRowsHTML = REFUND_POLICY_ROWS.map(
+    ([dayLabel, ruleText]) => `
+      <div class="sc-kv-row">
+        <span class="sc-kv-key">${dayLabel}</span>
+        <span class="sc-kv-val">${ruleText}</span>
       </div>
+    `
+  ).join('');
+
+  const paymentOrRefundSection = isCancelled
+    ? `
+      <div class="sc-section-bar"><span>취소/환불 금액</span></div>
+      <div class="sc-kv-list">
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">취소날짜</span>
+          <span class="sc-kv-val">${formatDateDot(cancelledDateISO)}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">취소사유</span>
+          <span class="sc-kv-val">${escapeHTML(booking.cancelReason || '일정이 취소/변경되어 취소합니다.')}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">결제금액</span>
+          <span class="sc-kv-val is-right">₩${booking.totalPrice.toLocaleString()}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">취소수수료</span>
+          <span class="sc-kv-val" style="display:flex; justify-content:space-between;">
+            <span>전액환불</span>
+            <span style="color:var(--sc-purple);">₩ 0</span>
+          </span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">결제정보</span>
+          <span class="sc-kv-val">카드결제</span>
+        </div>
+      </div>
+      <div class="sc-total-divider"></div>
+      <div class="sc-total-row">
+        <span class="sc-total-label">환불금액</span>
+        <span>₩${booking.totalPrice.toLocaleString()}</span>
+      </div>
+    `
+    : `
+      <div class="sc-section-bar"><span>결제금액</span></div>
+      <div class="sc-kv-list">
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약날짜</span>
+          <span class="sc-kv-val">${formatDateDot(booking.dateISO)}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약시간</span>
+          <span class="sc-kv-val">${hourRangeText}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약인원</span>
+          <span class="sc-kv-val">${booking.partySize}명</span>
+        </div>
+      </div>
+      <div class="sc-total-divider"></div>
+      <div class="sc-total-row">
+        <span>₩</span>
+        <span>${booking.totalPrice.toLocaleString()}</span>
+      </div>
+    `;
+
+  const bottomActionBar = isCancelled
+    ? `<div class="sc-res-cancelled-bar" role="status">예약 취소가 완료되었습니다.</div>`
+    : `
+      <div class="sc-res-bottom-bar">
+        <button type="button" class="sc-btn-cancel-bar" data-action="open-cancel-modal" data-code="${escapeHTML(booking.code)}">
+          예약취소
+        </button>
+        <button type="button" class="sc-btn-call-bar" data-action="toast-msg" data-msg="호스트 연락처: ${escapeHTML(spacePhone)}">
+          <span aria-hidden="true">📞</span>
+          <span>전화</span>
+        </button>
+      </div>
+    `;
+
+  const modalHTML = state.cancelModalCode === booking.code ? renderCancelModal(booking) : '';
+
+  return `
+    <header class="sc-res-header">
+      <button type="button" class="back-btn" data-action="go-bookings" aria-label="내 예약으로">‹</button>
+      <div class="sc-res-header-title">예약내역</div>
+      <button type="button" class="icon-btn" data-action="go-home" aria-label="홈으로">🏠</button>
     </header>
 
-    <main class="detail-body">
-      <section class="confirm-hero" aria-live="polite">
-        <div class="confirm-check" aria-hidden="true">✓</div>
-        <div><span class="confirm-status-pill">예약 확정</span></div>
-        <h1 class="confirm-title">예약이 확정되었습니다</h1>
-        <div class="confirm-code">예약번호: <strong>${escapeHTML(booking.code)}</strong></div>
+    <main class="sc-res-page">
+      <section class="sc-res-banner" aria-live="polite">
+        <div class="sc-res-banner-space">${escapeHTML(fullSpaceTitle)}</div>
+        <h1 class="sc-res-banner-status">${isCancelled ? '예약 취소가 완료되었습니다.' : '예약이 확정되었습니다.'}</h1>
       </section>
 
-      <div class="summary-card">
-        <div class="summary-row">
-          <span class="summary-key">예약 상태</span>
-          <span class="summary-val" style="color:var(--sc-purple-dark);">확정 완료</span>
+      <div class="sc-section-bar">
+        <span>예약 내용</span>
+        <span class="sc-res-code-pill">예약번호 : <strong>${escapeHTML(booking.code)}</strong></span>
+      </div>
+      <div class="sc-kv-list">
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">신청일</span>
+          <span class="sc-kv-val">${formatDateDot(appliedDateISO)}</span>
         </div>
-        <div class="summary-row">
-          <span class="summary-key">공간명</span>
-          <span class="summary-val">${escapeHTML(booking.spaceName)}</span>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약공간</span>
+          <span class="sc-kv-val">
+            <div>${escapeHTML(fullSpaceTitle)}</div>
+            <button type="button" class="sc-space-link" data-action="open-space" data-id="${escapeHTML(booking.spaceId)}">[공간소개로 이동]</button>
+          </span>
         </div>
-        <div class="summary-row">
-          <span class="summary-key">세부 공간</span>
-          <span class="summary-val">${escapeHTML(booking.roomType)}</span>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약내용</span>
+          <span class="sc-kv-val">${formatDateDot(booking.dateISO)} ${hourRangeText}</span>
         </div>
-        <div class="summary-row">
-          <span class="summary-key">주소</span>
-          <span class="summary-val">${escapeHTML(booking.address)}</span>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약인원</span>
+          <span class="sc-kv-val">${booking.partySize}명</span>
         </div>
-        <div class="summary-row">
-          <span class="summary-key">이용 일시</span>
-          <span class="summary-val">${formatDateKorean(booking.dateISO)} ${booking.time}~${booking.endTime} (${booking.durationHours}시간)</span>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">추가옵션</span>
+          <span class="sc-kv-val">없음</span>
         </div>
-        <div class="summary-row">
-          <span class="summary-key">인원</span>
-          <span class="summary-val">${booking.partySize}명</span>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">요청사항</span>
+          <span class="sc-kv-val">${escapeHTML(booking.memo || '없음')}</span>
         </div>
-        <div class="summary-row">
-          <span class="summary-key">결제 금액</span>
-          <span class="summary-val">${booking.totalPrice.toLocaleString()}원</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-key">예약자</span>
-          <span class="summary-val">${escapeHTML(booking.bookerName)} (${escapeHTML(booking.bookerPhone)})</span>
-        </div>
-        ${
-          booking.purpose
-            ? `<div class="summary-row">
-                 <span class="summary-key">사용 목적</span>
-                 <span class="summary-val">${escapeHTML(booking.purpose)}</span>
-               </div>`
-            : ''
-        }
-        ${
-          booking.memo
-            ? `<div class="summary-row">
-                 <span class="summary-key">요청사항</span>
-                 <span class="summary-val">${escapeHTML(booking.memo)}</span>
-               </div>`
-            : ''
-        }
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:10px;">
-        <button type="button" class="btn-primary-full" data-action="go-bookings">내 예약 내역 보기</button>
-        <button type="button" class="btn-secondary-full" data-action="go-home">스페이스클라우드 홈으로</button>
+      <div class="sc-section-bar"><span>예약자 정보</span></div>
+      <div class="sc-kv-list">
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">예약자명</span>
+          <span class="sc-kv-val">${escapeHTML(booking.bookerName)}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">연락처</span>
+          <span class="sc-kv-val">${escapeHTML(booking.bookerPhone)}</span>
+        </div>
+        <div class="sc-kv-row">
+          <span class="sc-kv-key">이메일</span>
+          <span class="sc-kv-val">${escapeHTML(booking.bookerEmail || 'testuser@example.com')}</span>
+        </div>
       </div>
+
+      <div class="sc-section-bar"><span>환불규정 안내</span></div>
+      <ul class="sc-refund-notes">
+        <li class="is-red">이용당일(첫 날) 이후에 환불 관련 사항은 호스트에게 직접 문의하셔야 합니다.</li>
+        <li class="is-muted">결제 후 2시간 이내에는 100% 환불이 가능합니다.(단, 이용시간 전까지만 가능)</li>
+      </ul>
+      <div class="sc-kv-list">
+        ${refundRowsHTML}
+      </div>
+
+      ${paymentOrRefundSection}
+
+      <section class="sc-location-box">
+        <h2 class="sc-location-title">${escapeHTML(booking.spaceName)}</h2>
+        <div class="sc-location-addr">
+          <span>${escapeHTML(booking.address)}</span>
+          <button type="button" class="sc-copy-btn" data-action="copy-address" data-address="${escapeHTML(booking.address)}">복사</button>
+        </div>
+        <button type="button" class="sc-location-phone" data-action="toast-msg" data-msg="전화번호: ${escapeHTML(spacePhone)}">${escapeHTML(spacePhone)}</button>
+        ${renderGangnamMiniMap(booking.spaceName)}
+      </section>
     </main>
+
+    ${bottomActionBar}
+    ${modalHTML}
   `;
 }
 
@@ -1079,6 +1319,7 @@ function bindDynamicForms() {
         id: idVal,
         name: idVal === 'testuser' ? '홍길동' : idVal,
         phone: '010-1234-5678',
+        email: idVal.includes('@') ? idVal : `${idVal}@example.com`,
       };
       saveJSON(STORAGE_KEYS.USER, state.user);
       showToast(`${state.user.name}님 로그인되었습니다.`);
@@ -1095,13 +1336,14 @@ function bindDynamicForms() {
       e.preventDefault();
       const name = (document.getElementById('booker-name')?.value || '').trim();
       const phone = (document.getElementById('booker-phone')?.value || '').trim();
+      const email = (document.getElementById('booker-email')?.value || '').trim();
       const purpose = (document.getElementById('booker-purpose')?.value || '').trim();
       const memo = (document.getElementById('booker-memo')?.value || '').trim();
       const agreePrivacy = document.getElementById('agree-privacy')?.checked;
       const agreePolicy = document.getElementById('agree-policy')?.checked;
 
-      if (!name || !phone) {
-        state.formError = '예약자 이름과 연락처를 입력해 주세요.';
+      if (!name || !phone || !email) {
+        state.formError = '예약자 이름, 연락처, 이메일을 모두 입력해 주세요.';
         render();
         return;
       }
@@ -1123,8 +1365,7 @@ function bindDynamicForms() {
       }
 
       state.formError = '';
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      const code = `SC-${dateISO.replace(/-/g, '')}-${rand}`;
+      const code = String(11000000 + Math.floor(Math.random() * 899999));
       const endTime = getEndTime(time, durationHours);
       const totalPrice = space.pricePerHour * durationHours;
 
@@ -1133,6 +1374,7 @@ function bindDynamicForms() {
         status: '확정',
         spaceId: space.id,
         spaceName: space.name,
+        spacePhone: space.phone,
         address: space.address,
         dateISO,
         time,
@@ -1143,8 +1385,10 @@ function bindDynamicForms() {
         totalPrice,
         bookerName: name,
         bookerPhone: phone,
+        bookerEmail: email,
         purpose,
         memo,
+        createdDateISO: getTodayISO(),
         createdAt: new Date().toISOString(),
       };
 
@@ -1154,11 +1398,19 @@ function bindDynamicForms() {
       if (state.user) {
         state.user.name = name;
         state.user.phone = phone;
+        state.user.email = email;
         saveJSON(STORAGE_KEYS.USER, state.user);
       }
 
-      showToast('예약이 확정되었습니다!');
+      showToast('예약이 확정되었습니다.');
       navigate(`#/reserve/confirm/${code}`);
+    });
+  }
+  const cancelSelect = document.getElementById('cancel-reason-select');
+  if (cancelSelect) {
+    cancelSelect.addEventListener('change', (e) => {
+      state.cancelReason = e.target.value;
+      if (state.cancelReason) state.cancelError = '';
     });
   }
 }
@@ -1291,18 +1543,61 @@ document.addEventListener('click', (e) => {
       render();
       break;
     case 'view-confirm':
+      state.cancelModalCode = null;
       navigate(`#/reserve/confirm/${btn.dataset.code}`);
       break;
-    case 'cancel-booking': {
-      const target = state.bookings.find((b) => b.code === btn.dataset.code);
-      if (target) {
-        target.status = '취소';
-        saveJSON(STORAGE_KEYS.BOOKINGS, state.bookings);
-        showToast('예약이 취소되었습니다.');
+    case 'cancel-booking':
+    case 'open-cancel-modal': {
+      const code = btn.dataset.code;
+      state.cancelModalCode = code;
+      state.cancelReason = '';
+      state.cancelError = '';
+      if (window.location.hash !== `#/reserve/confirm/${code}`) {
+        navigate(`#/reserve/confirm/${code}`);
+      } else {
         render();
       }
       break;
     }
+    case 'close-cancel-modal':
+      state.cancelModalCode = null;
+      state.cancelError = '';
+      render();
+      break;
+    case 'confirm-cancel-booking': {
+      const code = btn.dataset.code;
+      const selectEl = document.getElementById('cancel-reason-select');
+      const reason = (selectEl ? selectEl.value : state.cancelReason || '').trim();
+      if (!reason) {
+        state.cancelError = '취소 사유를 선택해 주세요.';
+        render();
+        return;
+      }
+      const target = state.bookings.find((b) => b.code === code);
+      if (target) {
+        target.status = '취소';
+        target.cancelReason = reason;
+        target.cancelledDateISO = getTodayISO();
+        saveJSON(STORAGE_KEYS.BOOKINGS, state.bookings);
+        state.cancelModalCode = null;
+        state.cancelReason = '';
+        state.cancelError = '';
+        showToast('예약 취소가 완료되었습니다.');
+        render();
+      }
+      break;
+    }
+    case 'copy-address': {
+      const addr = btn.dataset.address || '';
+      if (navigator.clipboard && addr) {
+        navigator.clipboard.writeText(addr).catch(() => {});
+      }
+      showToast('주소가 복사되었습니다.');
+      break;
+    }
+    case 'toast-msg':
+      showToast(btn.dataset.msg || '');
+      break;
     default:
       break;
   }
